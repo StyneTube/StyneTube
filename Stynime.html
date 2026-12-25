@@ -43,7 +43,7 @@ nav button{flex:1 1 0;min-width:0;padding:11px 0;font-size:13px;white-space:nowr
 <div id="splash"><div class="tetes"></div><div class="logo">stynime</div></div>
 <header><div class="logo">stynime</div><input id="q" type="search" placeholder="Cari judul anime"></header>
 <main>
-<section id="tonton" hidden><iframe id="yt" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay;fullscreen;encrypted-media" allowfullscreen></iframe><button id="poster" class="g" hidden><img id="pg" alt=""><p>Episode ini hanya bisa diputar di YouTube. Ketuk untuk membuka.</p></button><h3 id="judul"></h3>
+<section id="tonton" hidden><iframe id="yt" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay;fullscreen;encrypted-media" allowfullscreen></iframe><button id="poster" class="g" hidden><img id="pg" alt=""><p>Episode ini hanya bisa diputar di YouTube. Ketuk untuk membuka.</p></button><div id="kontrol" class="aksi"><button id="mundur">-10 dtk</button><button id="jeda">Jeda</button><button id="maju">+10 dtk</button><button id="penuh">Layar penuh</button></div><h3 id="judul"></h3>
 <div class="aksi"><button id="kembali">Kembali</button><button id="lanjut">Episode berikutnya</button><button id="fav">Favoritkan</button></div><div id="eps" class="grid"></div></section>
 <p id="info">Memuat anime...</p>
 <div id="daftar" class="grid"></div>
@@ -101,10 +101,21 @@ async function buka(v){
 function putar(i){
   no=i;const e=episode[i];
   $("yt").hidden=!e.boleh;$("poster").hidden=!!e.boleh;$("pg").src=e.g;$("poster").onclick=()=>open("https://www.youtube.com/watch?v="+e.id,"_blank","noopener");
-  $("yt").src=e.boleh?"https://www.youtube.com/embed/"+e.id+"?autoplay=1&playsinline=1":"about:blank";$("judul").textContent=e.j;
+  $("yt").src=e.boleh?"https://www.youtube.com/embed/"+e.id+"?autoplay=1&playsinline=1&controls=0&rel=0&enablejsapi=1":"about:blank";$("kontrol").hidden=!e.boleh;jalan=true;detik=0;$("jeda").textContent="Jeda";$("judul").textContent=e.j;
   [...$("eps").children].forEach((c,n)=>c.classList.toggle("aktif",n===i));
   $("lanjut").hidden=i>=episode.length-1;scrollTo({top:0,behavior:"smooth"});
 }
+let jalan=true,detik=0;
+const kirim=(func,args=[])=>$("yt").contentWindow.postMessage(JSON.stringify({event:"command",func,args}),"https://www.youtube.com");
+$("yt").onload=()=>$("yt").contentWindow.postMessage(JSON.stringify({event:"listening"}),"*");
+addEventListener("message",e=>{
+  if(e.origin!=="https://www.youtube.com"||e.source!==$("yt").contentWindow)return;
+  try{const i=JSON.parse(e.data).info;if(i?.currentTime!==undefined)detik=i.currentTime;if(i?.playerState!==undefined){jalan=i.playerState===1||i.playerState===3;$("jeda").textContent=jalan?"Jeda":"Putar"}}catch(x){}
+});
+$("jeda").onclick=()=>kirim(jalan?"pauseVideo":"playVideo");
+$("mundur").onclick=()=>kirim("seekTo",[Math.max(detik-10,0),true]);
+$("maju").onclick=()=>kirim("seekTo",[detik+10,true]);
+$("penuh").onclick=()=>$("yt").requestFullscreen?.();
 $("lanjut").onclick=()=>putar(no+1);
 $("kembali").onclick=()=>{tutup();tampil()};
 $("fav").onclick=()=>{const d=baca("anime-fav"),ada=d.some(x=>x.id===seri.id);tulis("anime-fav",ada?d.filter(x=>x.id!==seri.id):[seri,...d]);$("fav").textContent=ada?"Favoritkan":"Hapus favorit"};
