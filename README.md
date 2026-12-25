@@ -12,13 +12,12 @@
   </a>
 </p>
 
-<div align="center">
-
-| 🔍 Cari | ⚡ Shorts | 🎥 Rekam | 💜 Disukai |
-|:---:|:---:|:---:|:---:|
-| Video YouTube | Geser ke atas | 15 / 60 detik | Simpan favorit |
-
-</div>
+<p align="center">
+  <img src="https://img.shields.io/badge/Cari_Video-4b3cff?style=flat-square">
+  <img src="https://img.shields.io/badge/Shorts-00a8bd?style=flat-square">
+  <img src="https://img.shields.io/badge/Rekam-d24fd0?style=flat-square">
+  <img src="https://img.shields.io/badge/Disukai-ff4d9d?style=flat-square">
+</p>
 
 <p align="center">
   <img width="100%" src="https://capsule-render.vercel.app/api?type=waving&color=0:ff4d9d,100:4b3cff&height=100&section=footer">
