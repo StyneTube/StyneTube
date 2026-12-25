@@ -28,23 +28,29 @@ iframe{display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:22px;ba
 .aksi{display:flex;gap:8px;margin:10px 0;flex-wrap:wrap}
 #info{text-align:center;color:#b9b6dc}
 nav{position:fixed;left:14px;right:14px;bottom:12px;max-width:420px;margin:auto;display:flex;padding:6px;border-radius:40px;z-index:4}
-nav i{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/3);border-radius:30px;background:#ffffff2e;transition:transform .5s cubic-bezier(.34,1.4,.5,1)}
-nav button{flex:1;position:relative;background:none;border:0;box-shadow:none;font-weight:700}
+nav i{position:absolute;top:6px;bottom:6px;left:6px;width:calc((100% - 12px)/4);border-radius:30px;background:#ffffff2e;transition:transform .5s cubic-bezier(.34,1.4,.5,1)}
+nav button{flex:1 1 0;min-width:0;padding:11px 0;font-size:13px;white-space:nowrap;position:relative;background:none;border:0;box-shadow:none;font-weight:700}
 #splash{position:fixed;inset:0;z-index:9;display:grid;place-content:center;justify-items:center;gap:20px;background:#08071a;transition:opacity .6s,visibility .6s}
 #splash.hilang{opacity:0;visibility:hidden}
 .tetes{width:110px;height:110px;border-radius:42% 58% 60% 40%;background:linear-gradient(135deg,#ff9ccbaa,#7b5cff77,#5fd8ff88);box-shadow:inset 8px 8px 20px #fff8,0 0 50px #b95cff99;animation:cair 2s ease-in-out infinite}
 @keyframes cair{50%{border-radius:60% 40% 40% 60%;transform:rotate(180deg) scale(1.1)}}
 @media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+#poster{display:block;width:100%;padding:8px;border-radius:24px}#poster img{width:100%;border-radius:18px;display:block}
+#akun{display:grid;gap:10px;padding:18px;border-radius:26px;animation:naik .45s var(--e)}#akun input{width:100%}
+#iklan{position:fixed;inset:0;z-index:8;display:grid;place-content:center;gap:14px;text-align:center;padding:24px;background:#08071af2;animation:naik .45s var(--e)}
+#iklan a{color:#ffb0d6;font-weight:700}
 </style></head><body>
 <div id="splash"><div class="tetes"></div><div class="logo">stynime</div></div>
 <header><div class="logo">stynime</div><input id="q" type="search" placeholder="Cari judul anime"></header>
 <main>
-<section id="tonton" hidden><iframe id="yt" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay;fullscreen;encrypted-media" allowfullscreen></iframe><h3 id="judul"></h3>
+<section id="tonton" hidden><iframe id="yt" referrerpolicy="strict-origin-when-cross-origin" allow="autoplay;fullscreen;encrypted-media" allowfullscreen></iframe><button id="poster" class="g" hidden><img id="pg" alt=""><p>Episode ini hanya bisa diputar di YouTube. Ketuk untuk membuka.</p></button><h3 id="judul"></h3>
 <div class="aksi"><button id="kembali">Kembali</button><button id="lanjut">Episode berikutnya</button><button id="fav">Favoritkan</button></div><div id="eps" class="grid"></div></section>
 <p id="info">Memuat anime...</p>
 <div id="daftar" class="grid"></div>
+<form id="akun" class="g" hidden><h3 id="sapa"></h3><input id="nama" maxlength="24" placeholder="Nama kamu"><button id="masuk">Masuk</button></form>
 </main>
-<nav><i id="pil"></i><button data-t="0">Anime</button><button data-t="1">Favorit</button><button data-t="2">Riwayat</button></nav>
+<div id="iklan" hidden><small>Iklan</small><div class="logo">stynetube</div><p>Nonton video dan Shorts dengan tampilan liquid glass.</p><a href="https://stynetube.github.io" target="_blank" rel="noopener">Buka stynetube</a><button id="lewati"></button></div>
+<nav><i id="pil"></i><button data-t="0">Anime</button><button data-t="1">Favorit</button><button data-t="2">Riwayat</button><button data-t="3">Akun</button></nav>
 <script>
 // Batasi key ini ke https://stynetube.github.io/* di Google Cloud
 const KEY="AIzaSyAHrYnq6xMfFt2l-G_uzRurAeBiIbhq_XA";
@@ -79,6 +85,11 @@ async function buka(v){
     const d=await halaman("playlistItems",{part:"snippet",playlistId:v.id},4);
     if(m!==minta)return;
     episode=d.filter(x=>gambar(x.snippet)).map(x=>({id:x.snippet.resourceId.videoId,j:x.snippet.title,g:gambar(x.snippet)}));
+    for(let i=0;i<episode.length;i+=50){
+      const st=await api("videos",{part:"status",id:episode.slice(i,i+50).map(e=>e.id).join(",")});
+      if(m!==minta)return;
+      for(const x of st.items){const e=episode.find(y=>y.id===x.id);if(e)e.boleh=x.status.embeddable}
+    }
     if(!episode.length){$("info").textContent="Episode tidak tersedia.";$("daftar").hidden=false;return}
     $("info").textContent="";$("tonton").hidden=false;$("tonton").classList.add("v");
     $("eps").replaceChildren(...episode.map((e,i)=>kartu(e,i,()=>putar(i))));
@@ -88,7 +99,9 @@ async function buka(v){
   }catch(e){if(m===minta){$("info").textContent="Gagal memuat: "+e.message;$("daftar").hidden=false}}
 }
 function putar(i){
-  no=i;const e=episode[i];$("yt").src="https://www.youtube.com/embed/"+e.id+"?autoplay=1&playsinline=1";$("judul").textContent=e.j;
+  no=i;const e=episode[i];
+  $("yt").hidden=!e.boleh;$("poster").hidden=!!e.boleh;$("pg").src=e.g;$("poster").onclick=()=>open("https://www.youtube.com/watch?v="+e.id,"_blank","noopener");
+  $("yt").src=e.boleh?"https://www.youtube.com/embed/"+e.id+"?autoplay=1&playsinline=1":"about:blank";$("judul").textContent=e.j;
   [...$("eps").children].forEach((c,n)=>c.classList.toggle("aktif",n===i));
   $("lanjut").hidden=i>=episode.length-1;scrollTo({top:0,behavior:"smooth"});
 }
@@ -97,8 +110,22 @@ $("kembali").onclick=()=>{tutup();tampil()};
 $("fav").onclick=()=>{const d=baca("anime-fav"),ada=d.some(x=>x.id===seri.id);tulis("anime-fav",ada?d.filter(x=>x.id!==seri.id):[seri,...d]);$("fav").textContent=ada?"Favoritkan":"Hapus favorit"};
 $("q").oninput=tampil;
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
-  tab=+b.dataset.t;$("pil").style.transform=`translateX(${tab*100}%)`;$("q").value="";tutup();tampil();
+  tab=+b.dataset.t;$("akun").hidden=tab!==3;$("pil").style.transform=`translateX(${tab*100}%)`;$("q").value="";tutup();tampil();
+  if(tab===3){$("daftar").hidden=true;$("q").hidden=true;$("info").textContent="";akun()}
 });
+const nama=()=>{try{return localStorage.getItem("anime-nama")||""}catch(e){return ""}};
+function akun(){const n=nama();$("sapa").textContent=n?"Halo, "+n:"Masuk agar bebas iklan";$("nama").hidden=!!n;$("masuk").textContent=n?"Keluar":"Masuk"}
+$("akun").onsubmit=e=>{e.preventDefault();const n=nama()?"":$("nama").value.trim();try{localStorage.setItem("anime-nama",n)}catch(x){}$("nama").value="";akun()};
+// iklan untuk tamu tiap 10 menit
+let lama=+baca("anime-lama")||0;
+setInterval(()=>{
+  if(nama()||document.hidden||!$("iklan").hidden)return;
+  tulis("anime-lama",++lama);if(lama<600)return;
+  const putaran=$("yt").src;$("yt").src="about:blank";$("iklan").hidden=false;
+  let n=5;const b=$("lewati");b.disabled=true;b.textContent="Tunggu "+n;
+  const t=setInterval(()=>{b.textContent=--n?"Tunggu "+n:"Tutup iklan";if(!n){clearInterval(t);b.disabled=false}},1000);
+  b.onclick=()=>{$("iklan").hidden=true;lama=0;tulis("anime-lama",0);if(!$("tonton").hidden)$("yt").src=putaran};
+},1000);
 (async()=>{
   try{
     const c=await api("channels",{part:"id",forHandle:"@MuseIndonesia"});
